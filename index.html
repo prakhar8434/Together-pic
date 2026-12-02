@@ -93,6 +93,9 @@ h1 span:nth-child(2){animation-delay:.12s}
 @keyframes settle{to{transform:rotate(1.5deg)}}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font:500 14px Inter;transition:transform .35s;z-index:9}
 .toast.show{transform:translateX(-50%) translateY(0)}
+.toast{opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s,opacity .35s,visibility .35s}
+.toast.show{opacity:1;visibility:visible}
+.btn{-webkit-tap-highlight-color:transparent;white-space:nowrap}
 
 /* ---------- responsive ---------- */
 html{-webkit-text-size-adjust:100%}
