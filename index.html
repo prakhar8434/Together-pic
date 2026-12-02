@@ -282,7 +282,6 @@ function done(){
     setTitle('Your half','is ready');
     $('lede').textContent="Send this link to your person. They'll see the poses you left them and finish each photo from their room.";
     actions([['Send the link',share],['Retake',openCam,1]]);
-    const u=buildLink();$('url').textContent=u;$('url').classList.remove('hidden');
   }else{
     setTitle('Printing','your strip');
     $('lede').textContent='Hold on… your get-together strip is coming out of the booth.';
