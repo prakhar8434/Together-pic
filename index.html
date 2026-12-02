@@ -436,6 +436,13 @@ song.onerror=()=>btn.remove();
 Music.start();
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(!Music.on&&btn.textContent!=='♪ music off')Music.start()},{once:true}));
 
+// on phones, lift the button bar out of the page flow so it is pinned to the bottom of the screen
+const mq=matchMedia('(max-width:820px)');
+function placeBar(){const a=$('actions');
+  if(mq.matches&&!(innerHeight<=520&&innerWidth>innerHeight)){if(a.parentNode!==document.body)document.body.appendChild(a);}
+  else if(a.parentNode!==$('side'))$('side').insertBefore(a,$('url'));}
+placeBar();addEventListener('resize',placeBar);
+
 $('go').onclick=openCam;
 $('name').oninput=()=>{if(role==='join'&&!video)drawStrip()};
 setup();
