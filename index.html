@@ -178,9 +178,34 @@ body{padding-bottom:80px}
   .toast{bottom:16px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* ---------- winter magic: snow, fairy lights, glowing hearts ---------- */
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.lights{position:fixed;top:-6px;left:0;right:0;height:40px;pointer-events:none;z-index:6;display:flex;justify-content:space-around;
+  background:radial-gradient(120% 60px at 50% -30px,transparent 58%,#5b4a3a55 59%,transparent 61%) 0 0/120px 40px repeat-x}
+.lights i{width:9px;height:14px;border-radius:50% 50% 45% 45%;margin-top:14px;background:var(--c);box-shadow:0 0 10px 2px var(--c);
+  animation:twinkle 2.4s ease-in-out infinite;animation-delay:var(--d)}
+.lights i::before{content:"";display:block;width:5px;height:4px;margin:-4px auto 0;background:#5b4a3a;border-radius:1px}
+@keyframes twinkle{0%,100%{opacity:1;filter:brightness(1.2)}50%{opacity:.35;filter:brightness(.7)}}
+.glow-heart{position:fixed;z-index:5;pointer-events:none;width:var(--s);height:var(--s);color:#ff5c7a;
+  filter:drop-shadow(0 0 6px #ff5c7a) drop-shadow(0 0 16px #ff8fa6aa);animation:heartPop 3.2s ease-out forwards}
+.glow-heart svg{width:100%;height:100%;display:block;animation:heartBeat 1s ease-in-out infinite}
+@keyframes heartPop{0%{transform:scale(0) rotate(var(--r));opacity:0}12%{transform:scale(1.25) rotate(var(--r));opacity:1}
+  22%{transform:scale(1) rotate(var(--r))}75%{opacity:.9}100%{transform:translateY(-70px) scale(.8) rotate(var(--r));opacity:0}}
+@keyframes heartBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.sparkle{position:fixed;z-index:5;pointer-events:none;width:14px;height:14px;
+  background:radial-gradient(circle,#fff 0 18%,#ffe9a8 30%,transparent 62%);animation:sparkle 1.6s ease-in-out forwards}
+.sparkle::before,.sparkle::after{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;margin-left:-1px;background:linear-gradient(transparent,#fff,transparent)}
+.sparkle::after{transform:rotate(90deg)}
+@keyframes sparkle{0%,100%{transform:scale(0) rotate(0);opacity:0}50%{transform:scale(1) rotate(90deg);opacity:1}}
+.strip{box-shadow:0 1px 0 #fff inset,0 24px 50px -20px #0005,0 0 40px -6px #ff8fa655}
+@media(max-width:820px){.lights{height:32px}.lights i:nth-child(even){display:none}}
+@media(prefers-reduced-motion:reduce){#snow,.glow-heart,.sparkle{display:none}}
 </style>
 </head>
 <body>
+<canvas id="snow"></canvas>
+<div class="lights" aria-hidden="true"><i style="--c:#ff5c7a;--d:0.00s"></i><i style="--c:#ffd166;--d:0.37s"></i><i style="--c:#7bdff2;--d:0.74s"></i><i style="--c:#a0e57c;--d:1.11s"></i><i style="--c:#ffffff;--d:1.48s"></i><i style="--c:#ff9ec4;--d:1.85s"></i><i style="--c:#ff5c7a;--d:2.22s"></i><i style="--c:#ffd166;--d:0.19s"></i><i style="--c:#7bdff2;--d:0.56s"></i><i style="--c:#a0e57c;--d:0.93s"></i><i style="--c:#ffffff;--d:1.30s"></i><i style="--c:#ff9ec4;--d:1.67s"></i><i style="--c:#ff5c7a;--d:2.04s"></i><i style="--c:#ffd166;--d:0.01s"></i><i style="--c:#7bdff2;--d:0.38s"></i><i style="--c:#a0e57c;--d:0.75s"></i><i style="--c:#ffffff;--d:1.12s"></i><i style="--c:#ff9ec4;--d:1.49s"></i><i style="--c:#ff5c7a;--d:1.86s"></i><i style="--c:#ffd166;--d:2.23s"></i><i style="--c:#7bdff2;--d:0.20s"></i><i style="--c:#a0e57c;--d:0.57s"></i><i style="--c:#ffffff;--d:0.94s"></i><i style="--c:#ff9ec4;--d:1.31s"></i></div>
 <div class="wrap">
   <section class="side" id="side">
     <div class="brand"><i></i> other half · photo booth</div>
@@ -491,7 +516,7 @@ const Music={on:false,
   set(v,off){this.on=v;btn.textContent=v?'♫ music on':(off?'♪ music off':'♪ tap for music')},
   toggle(){this.on?this.stop():this.start()}};
 const btn=document.createElement('button');btn.className='chip';btn.textContent='♪ tap for music';
-btn.style.cssText='position:fixed;top:14px;right:14px;z-index:10';
+btn.style.cssText='position:fixed;top:40px;right:14px;z-index:10';
 btn.onclick=e=>{e.stopPropagation();Music.toggle()};document.body.appendChild(btn);
 // browsers block sound until the visitor interacts, so music starts on the first tap/click/key
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(!Music.on&&btn.textContent!=='♪ music off')Music.start()},{once:true}));
@@ -507,6 +532,41 @@ placeBar();addEventListener('resize',placeBar);
 $('go').onclick=openCam;
 $('name').oninput=()=>{if(role==='join'&&!video)drawStrip()};
 setup();
+</script>
+<script>
+// ---------- winter magic (no libraries) ----------
+(()=>{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)return;
+  // falling snow
+  const cv=document.getElementById('snow'),x=cv.getContext('2d');let W,H,flakes=[];
+  function size(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;
+    const n=Math.round(Math.min(160,innerWidth/9));
+    flakes=Array.from({length:n},()=>mk(true));}
+  function mk(any){const r=(Math.random()*2.6+0.8)*devicePixelRatio;
+    return{x:Math.random()*W,y:any?Math.random()*H:-10,r,v:(r*0.35+0.3),s:Math.random()*Math.PI*2,w:Math.random()*0.6+0.2,o:Math.random()*0.5+0.45};}
+  let wind=0,t=0;
+  function tick(){t+=0.01;wind=Math.sin(t*0.7)*0.6;x.clearRect(0,0,W,H);
+    for(const f of flakes){f.s+=0.02;f.y+=f.v;f.x+=Math.sin(f.s)*f.w+wind;
+      if(f.y>H+10||f.x<-20||f.x>W+20)Object.assign(f,mk(false));
+      x.beginPath();x.fillStyle=`rgba(255,255,255,${f.o})`;x.shadowColor='rgba(95,120,160,.85)';x.shadowBlur=3*devicePixelRatio;
+      x.arc(f.x,f.y,f.r,0,7);x.fill();}
+    requestAnimationFrame(tick);}
+  size();addEventListener('resize',size);tick();
+
+  // glowing hearts that pop up around the page
+  const heartSVG='<svg viewBox="0 0 32 29"><path fill="currentColor" d="M16 29 2.6 15.6A8 8 0 0 1 14 4.3L16 6.3l2-2a8 8 0 0 1 11.4 11.3z"/></svg>';
+  window.glowHeart=(px,py,sz)=>{const h=document.createElement('div');h.className='glow-heart';h.innerHTML=heartSVG;
+    h.style.left=(px??Math.random()*innerWidth*0.9)+'px';h.style.top=(py??innerHeight*0.15+Math.random()*innerHeight*0.65)+'px';
+    h.style.setProperty('--s',(sz||18+Math.random()*22)+'px');h.style.setProperty('--r',(Math.random()*30-15)+'deg');
+    document.body.appendChild(h);setTimeout(()=>h.remove(),3300);};
+  const sparkle=()=>{const s=document.createElement('div');s.className='sparkle';
+    s.style.left=Math.random()*innerWidth+'px';s.style.top=Math.random()*innerHeight+'px';
+    document.body.appendChild(s);setTimeout(()=>s.remove(),1700);};
+  setInterval(()=>{if(!document.hidden)glowHeart()},2600);
+  setInterval(()=>{if(!document.hidden)sparkle()},700);
+  // a little heart wherever you tap
+  addEventListener('pointerdown',e=>glowHeart(e.clientX-14,e.clientY-14,28));
+})();
 </script>
 </body>
 </html>
