@@ -358,54 +358,19 @@ function hearts(){
 }
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2600)}
 
-// ---- background music: an original soft Christmas music-box tune (Web Audio, no files) ----
-const Music=(()=>{
-  let ctx,master,on=false,timer,step=0,useFile=false;
-  const song=new Audio('music.mp3');song.loop=true;song.volume=.5;
-  const N=n=>440*Math.pow(2,(n-69)/12);
-  // melody (midi, beats) — waltz feel in 3/4, gentle & romantic
-  const mel=[[76,1],[74,1],[72,1],[71,2],[67,1],[69,1],[71,1],[72,1],[74,3],
-             [76,1],[77,1],[79,1],[76,2],[72,1],[74,1],[72,1],[71,1],[72,3],
-             [79,1],[77,1],[76,1],[74,2],[71,1],[72,1],[74,1],[76,1],[77,3],
-             [76,1],[74,1],[72,1],[69,2],[71,1],[67,1],[71,1],[74,1],[72,3]];
-  const chords=[[48,55,64],[43,50,59],[45,52,60],[41,48,57],[48,55,64],[41,48,57],[43,50,59],[48,55,64]];
-  const beat=.42;
-  function bell(f,t,d,v){
-    [1,2.01,3.98].forEach((m,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();
-      o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);
-      g.gain.linearRampToValueAtTime(v/(i*2+1),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-      o.connect(g).connect(master);o.start(t);o.stop(t+d+.05);});
-  }
-  function pad(ns,t,d){ns.forEach(n=>{const o=ctx.createOscillator(),g=ctx.createGain();
-    o.type='triangle';o.frequency.value=N(n);g.gain.setValueAtTime(0,t);
-    g.gain.linearRampToValueAtTime(.035,t+.4);g.gain.linearRampToValueAtTime(0,t+d);
-    o.connect(g).connect(master);o.start(t);o.stop(t+d+.1);});}
-  function loop(){
-    let t=ctx.currentTime+.1,beats=0;
-    mel.forEach(([n,b])=>{bell(N(n),t+beats*beat,b*beat+1.2,.14);beats+=b;});
-    for(let i=0;i<beats/3;i++){pad(chords[i%chords.length],t+i*3*beat,3*beat);
-      bell(N(chords[i%chords.length][0]+24),t+i*3*beat,1.5,.05);} // sleigh-bell tick
-    timer=setTimeout(loop,beats*beat*1000);
-  }
-  return{
-    start(){if(on)return;
-      // if you add your own song as music.mp3 next to index.html, it plays instead of the built-in tune
-      if(useFile){song.play().then(()=>{on=true;btn.textContent='♫ music on'}).catch(()=>{});return;}
-      ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
-      master=ctx.createGain();master.gain.value=.55;master.connect(ctx.destination);
-      ctx.resume();on=true;loop();btn.textContent='♫ music on';},
-    stop(){on=false;song.pause();clearTimeout(timer);master&&master.disconnect();btn.textContent='♪ music off';},
-    resume(){if(useFile&&!on)this.start();else if(on&&ctx)ctx.resume();},
-    useFile(){useFile=true;},
-    toggle(){on?this.stop():this.start()},get on(){return on}
-  };
-})();
+// ---- background music: plays music.mp3 (no music if the file is missing) ----
+const song=new Audio('music.mp3');song.loop=true;song.volume=.5;
+const Music={on:false,
+  start(){song.play().then(()=>{this.on=true;btn.textContent='♫ music on'}).catch(()=>{})},
+  stop(){song.pause();this.on=false;btn.textContent='♪ music off'},
+  toggle(){this.on?this.stop():this.start()}};
 const btn=document.createElement('button');btn.className='chip';btn.textContent='♪ tap for music';
 btn.style.cssText='position:fixed;top:14px;right:14px;z-index:10';
 btn.onclick=e=>{e.stopPropagation();Music.toggle()};document.body.appendChild(btn);
-// browsers block sound until the visitor interacts — start on load if allowed, else on first tap
-fetch('music.mp3',{method:'HEAD'}).then(r=>{if(r.ok)Music.useFile()}).catch(()=>{}).finally(()=>{try{Music.start()}catch(e){}});
-['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>Music.resume(),{once:true}));
+song.onerror=()=>btn.remove();
+// browsers block sound until the visitor interacts — try on load, else start on first tap
+Music.start();
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(!Music.on&&btn.textContent!=='♪ music off')Music.start()},{once:true}));
 
 $('go').onclick=openCam;
 $('name').oninput=()=>{if(role==='join'&&!video)drawStrip()};
