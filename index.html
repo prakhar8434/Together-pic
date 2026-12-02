@@ -189,6 +189,7 @@ body{padding-bottom:80px}
     <p class="quote hidden" id="quote"></p>
 
     <input class="field" id="name" placeholder="Your name · city" maxlength="30">
+    <input class="field" id="ttl" placeholder="Title for the bottom of your strip (e.g. Delhi ♡ Mumbai · Xmas '26)" maxlength="40">
     <input class="field" id="msg" placeholder="A note or pose idea for them (optional)" maxlength="90">
     <div class="filters" id="filters"></div>
 
@@ -232,7 +233,7 @@ const dec=s=>{try{return decodeURIComponent(s||'')}catch(e){return ''}};
 const toShots=s=>s?s.split('~').map(x=>PREFIX+x):null;
 const S={
   a:toShots(P.a), b:toShots(P.b),
-  an:dec(P.an), bn:dec(P.bn), m:dec(P.m),
+  an:dec(P.an), bn:dec(P.bn), m:dec(P.m), t:dec(P.t),
   f:FILTERS[dec(P.f)]!==undefined?dec(P.f):'B&W',
   d:dec(P.d)||new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
 };
@@ -255,7 +256,9 @@ function drawStrip(){
     $('cells').appendChild(c);
   }
   const names=[S.an,role==='join'?$('name').value:S.bn].filter(Boolean).join(' & ');
-  $('foot').firstChild.textContent=names||'other half';
+  const title=role==='view'?S.t:$('ttl').value.trim();
+  $('foot').firstChild.textContent=title||names||'other half';
+  $('date').textContent=(title&&names?names+' · ':'')+S.d;
   $('date').textContent=S.d;
 }
 
@@ -278,12 +281,13 @@ function setup(){
     $('lede').textContent=`${S.an||'Someone'} already struck four poses. Open your camera and finish each frame from your room.`;
     if(S.m){$('quote').textContent=`“${S.m}”`;$('quote').classList.remove('hidden');}
     $('msg').classList.add('hidden');
+    $('ttl').value=S.t;
   }
   if(role==='view'){
     setTitle('Together','again');
     $('lede').textContent='Two cities, one strip. Save it, or start a new one of your own.';
     if(S.m){$('quote').textContent=`“${S.m}”`;$('quote').classList.remove('hidden');}
-    ['name','msg'].forEach(i=>$(i).classList.add('hidden'));
+    ['name','msg','ttl'].forEach(i=>$(i).classList.add('hidden'));
     actions([['Download strip',download],['Make your own',()=>{location.hash='';location.reload()},1]]);
     setTimeout(()=>printStrip(),400);
   }
@@ -389,10 +393,12 @@ function buildLink(){
   if(role==='start'){
     if(me)parts.push('an='+encodeURIComponent(me));
     if($('msg').value.trim())parts.push('m='+encodeURIComponent($('msg').value.trim()));
+    if($('ttl').value.trim())parts.push('t='+encodeURIComponent($('ttl').value.trim()));
     parts.push('a='+strip(mine));
   }else{
     if(S.an)parts.push('an='+encodeURIComponent(S.an));
     if(S.m)parts.push('m='+encodeURIComponent(S.m));
+    if($('ttl').value.trim())parts.push('t='+encodeURIComponent($('ttl').value.trim()));
     if(me)parts.push('bn='+encodeURIComponent(me));
     parts.push('a='+strip(S.a),'b='+strip(mine));
   }
@@ -440,7 +446,7 @@ async function download(){
   x.fillStyle='#333';x.textAlign='center';x.font='600 30px Caveat, cursive';
   const fy=pad+SHOTS*(ch+gap)+22;
   x.fillText($('foot').firstChild.textContent,c.width/2,fy);
-  x.fillStyle='#9a9388';x.font='500 11px Inter, sans-serif';x.fillText(S.d.toUpperCase(),c.width/2,fy+24);
+  x.fillStyle='#9a9388';x.font='500 11px Inter, sans-serif';x.fillText($('date').textContent.toUpperCase(),c.width/2,fy+24);
   const a=document.createElement('a');a.download='other-half-strip.jpg';a.href=c.toDataURL('image/jpeg',.92);a.click();
 }
 
@@ -456,19 +462,39 @@ function hearts(){
 }
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2600)}
 
-// ---- background music: plays music.mp3 (no music if the file is missing) ----
-const song=new Audio('music.mp3');song.loop=true;song.volume=.5;
+// ---- background music ----
+// plays music.mp3 if it is next to index.html; otherwise a soft music-box "Silent Night" (public domain, 1818)
+const song=new Audio('music.mp3');song.loop=true;song.volume=.45;
+const Box=(()=>{let ctx,out,timer;
+  const N=n=>440*Math.pow(2,(n-69)/12),E=.32; // one eighth note, slow and gentle
+  const tune=[[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],
+    [69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],
+    [74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],[72,3],[67,1],[64,2],[67,3],[65,1],[62,2],[60,12]];
+  const bass=[48,48,48,48,55,48,53,48,53,48,55,48,55,48,43,48];
+  function bell(f,t,d,v){[1,2,3.01].forEach((m,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v/(1+i*2.5),t+.015);
+    g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05);});}
+  function play(){let t=ctx.currentTime+.2,b=0;
+    tune.forEach(([n,l])=>{bell(N(n+12),t+b*E,l*E+1.6,.09);b+=l;});
+    for(let k=0;k*6<b;k++)bell(N(bass[k%bass.length]),t+k*6*E,6*E+.8,.05);
+    timer=setTimeout(play,(b*E+2)*1000);}
+  return{start(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+      out=ctx.createGain();out.gain.value=.6;out.connect(ctx.destination);ctx.resume();clearTimeout(timer);play();
+      return ctx.state!=='suspended'||true;},
+    stop(){clearTimeout(timer);out&&out.disconnect();}};})();
+let useFile=true;song.onerror=()=>{useFile=false;};
 const Music={on:false,
-  start(){song.play().then(()=>{this.on=true;btn.textContent='♫ music on'}).catch(()=>{})},
-  stop(){song.pause();this.on=false;btn.textContent='♪ music off'},
+  start(){ if(useFile){song.play().then(()=>this.set(true)).catch(()=>{if(!useFile)this.start()});}
+           else{Box.start();this.set(true);} },
+  stop(){song.pause();Box.stop();this.set(false,true)},
+  set(v,off){this.on=v;btn.textContent=v?'♫ music on':(off?'♪ music off':'♪ tap for music')},
   toggle(){this.on?this.stop():this.start()}};
 const btn=document.createElement('button');btn.className='chip';btn.textContent='♪ tap for music';
 btn.style.cssText='position:fixed;top:14px;right:14px;z-index:10';
 btn.onclick=e=>{e.stopPropagation();Music.toggle()};document.body.appendChild(btn);
-song.onerror=()=>btn.remove();
-// browsers block sound until the visitor interacts — try on load, else start on first tap
-Music.start();
+// browsers block sound until the visitor interacts, so music starts on the first tap/click/key
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(!Music.on&&btn.textContent!=='♪ music off')Music.start()},{once:true}));
+$('ttl').oninput=()=>{if(!video)drawStrip()};
 
 // on phones, lift the button bar out of the page flow so it is pinned to the bottom of the screen
 const mq=matchMedia('(max-width:820px)');
