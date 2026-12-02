@@ -46,7 +46,7 @@ h1 span:nth-child(2){animation-delay:.12s}
 .strip::before{top:-8px;transform:scaleY(-1)}
 .strip::after{bottom:-8px}
 .cell{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:3/2;margin-bottom:10px;background:#111;overflow:hidden;position:relative}
-.half{position:relative;overflow:hidden;background:#1b1b1b}
+.half{position:relative;overflow:hidden;background:#1b1b1b;scroll-margin:24px 0 120px}
 .cell{outline:2px dashed #b9b1a3;outline-offset:4px;margin-bottom:16px}
 .half:first-child{border-right:2px dashed #fbfaf6cc}
 .half img,.half video{width:100%;height:100%;object-fit:cover;display:block}
@@ -115,9 +115,11 @@ body{padding-bottom:80px}
 .toast{bottom:96px}
 /* laptops/desktops: size the strip by screen height so the whole strip fits at 100% zoom */
 @media(min-width:821px){
-  .wrap{padding-top:24px;padding-bottom:24px;min-height:calc(100vh - 80px)}
-  .strip{width:clamp(200px,calc((100vh - 270px) / 2.7),400px)}
-  .side{gap:14px}
+  /* two columns pulled toward the centre; the big strip runs down the page and scrolls */
+  .wrap{grid-template-columns:minmax(0,440px) auto;justify-content:center;align-items:start;gap:clamp(40px,6vw,96px);
+    padding-top:32px;padding-bottom:40px;min-height:calc(100vh - 80px)}
+  .side{gap:14px;position:sticky;top:32px}
+  .strip{width:clamp(320px,34vw,460px)}
   h1{font-size:clamp(44px,min(7vw,10vh),84px)}
 }
 
@@ -140,7 +142,6 @@ body{padding-bottom:80px}
   #actions .btn{flex:1 1 auto;max-width:340px;padding:15px 22px}
   .toast{bottom:calc(96px + env(safe-area-inset-bottom));max-width:90vw;text-align:center}
   .stage{width:100%}
-  .half{scroll-margin:20px 0 120px}
   .out{padding:0 12px 24px}
 }
 
@@ -331,7 +332,7 @@ function placeVideo(i){
   drawStrip();
   const h=$(`h${mineKey}${i}`);h.classList.remove('ghost');h.classList.add('active');h.innerHTML='';h.appendChild(video);
   video.srcObject=stream;video.play().catch(()=>{}); // moving a <video> pauses it on most browsers
-  h.scrollIntoView({block:'nearest',behavior:'smooth'});
+  h.scrollIntoView({block:'center',behavior:'smooth'}); // bring the live frame to the middle of the screen
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function shootAll(){
