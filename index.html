@@ -401,9 +401,24 @@ function buildLink(){
 async function share(){
   const url=buildLink();
   const title=role==='start'?'Your half is waiting 📸':'Our photo strip 💌';
-  if(navigator.share){try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(url);toast('Link copied — paste it to them 💌')}
-  catch(e){prompt('Copy this link:',url)}
+  // always copy first, so the link is safe even if the share sheet refuses a long link
+  const copied=copyText(url);
+  if(navigator.share){
+    try{await navigator.share({title,url});return}
+    catch(e){if(e.name==='AbortError')return}
+    try{await navigator.share({title,text:url});return}  // some phones only accept it as text
+    catch(e){if(e.name==='AbortError')return}
+  }
+  toast(copied?'Link copied — paste it in your chat 💌':'Could not copy — long-press to copy the link');
+}
+function copyText(t){
+  const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');
+  ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(ta);
+  ta.select();ta.setSelectionRange(0,t.length);let ok=false;
+  try{ok=document.execCommand('copy')}catch(e){}
+  ta.remove();
+  if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});
+  return ok||!!navigator.clipboard;
 }
 
 // ---- download full strip ----
