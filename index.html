@@ -241,6 +241,14 @@ body{padding-bottom:80px}
 <canvas id="cv" hidden></canvas>
 
 <script>
+// short links: ?s=<id> fetches the saved strip, turns it back into the normal #link, and reloads
+(()=>{const id=new URLSearchParams(location.search).get('s');
+  if(!id||location.hash.length>1)return;
+  document.documentElement.style.visibility='hidden';
+  fetch('/api/load?s='+encodeURIComponent(id)).then(r=>r.ok?r.text():Promise.reject())
+    .then(t=>{history.replaceState(null,'',location.pathname+'#'+t);location.reload();})
+    .catch(()=>{document.documentElement.style.visibility='';alert('This strip link has expired or is broken. You can start a new one!');history.replaceState(null,'',location.pathname);});
+})();
 const $=id=>document.getElementById(id);
 const SHOTS=4, W=150, H=200, Q=.5; // small so the shared link (which carries every photo) stays short
 const FILTERS={
@@ -392,6 +400,7 @@ function softFilter(x){ // manual filter for browsers without ctx.filter
 
 // ---- after shooting ----
 function done(){
+  setTimeout(getShortLink,50); // start saving right away so sharing is instant
   if(role==='start'){
     setTitle('Your half','is ready');
     $('lede').textContent="Send this link to your person. They'll see the poses you left them and finish each photo from their room.";
@@ -428,10 +437,21 @@ function buildLink(){
     if(me)parts.push('bn='+encodeURIComponent(me));
     parts.push('a='+strip(S.a),'b='+strip(mine));
   }
-  return location.href.split('#')[0]+'#'+parts.join('&');
+  return location.origin+location.pathname+'#'+parts.join('&');
+}
+// upload the strip once and get a tiny link like together-pic.vercel.app/?s=Ab12Cd34
+let linkCache={};
+function getShortLink(){
+  const full=buildLink(),data=full.split('#')[1];
+  if(linkCache.data===data)return linkCache.p;
+  const p=fetch('/api/save',{method:'POST',headers:{'Content-Type':'text/plain'},body:data})
+    .then(r=>r.ok?r.json():Promise.reject())
+    .then(j=>location.origin+location.pathname+'?s='+j.id)
+    .catch(()=>full); // no server? fall back to the long link
+  linkCache={data,p};return p;
 }
 async function share(){
-  const url=buildLink();
+  const url=await Promise.race([getShortLink(),new Promise(r=>setTimeout(()=>r(buildLink()),4000))]);
   const title=role==='start'?'Your half is waiting 📸':'Our photo strip 💌';
   // always copy first, so the link is safe even if the share sheet refuses a long link
   const copied=copyText(url);
