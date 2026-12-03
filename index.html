@@ -83,13 +83,13 @@ h1 span:nth-child(2){animation-delay:.12s}
 .printing.stage::before,.printing.stage::after,.printed.stage::before,.printed.stage::after{display:block}
 .printing .out,.printed .out{margin-top:-30px}
 .printing .printer .led{background:#4ade80;box-shadow:0 0 10px #4ade80;animation:blink .4s infinite}
-.printing .printer{animation:hum .12s linear infinite}
-@keyframes hum{50%{transform:translateY(1px)}}
+.printing .printer{animation:hum 1.1s ease-in-out infinite}
+@keyframes hum{0%,100%{transform:translateY(0)}50%{transform:translateY(.6px)}}
 .out{margin-top:-22px;padding:0 20px 30px;overflow:hidden}
 .printing .strip,.printed .strip{animation:none;transform:rotate(0)}
-.printing .strip{animation:feed 4.2s steps(14,end) forwards}
-@keyframes feed{from{transform:translateY(-100%)}to{transform:translateY(0)}}
-.printed .strip{animation:settle .8s ease forwards}
+.printing .strip{animation:feed 4.6s cubic-bezier(.45,.05,.25,1) forwards;will-change:transform}
+@keyframes feed{0%{transform:translateY(-100%)}8%{transform:translateY(-96%)}100%{transform:translateY(0)}}
+.printed .strip{animation:settle 1.1s cubic-bezier(.34,1.4,.5,1) forwards}
 @keyframes settle{to{transform:rotate(1.5deg)}}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font:500 14px Inter;transition:transform .35s;z-index:9}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -419,7 +419,7 @@ function done(){
 function printStrip(then){
   const st=$('stage');st.classList.remove('printed');void st.offsetWidth;st.classList.add('printing');
   $('printer').scrollIntoView({behavior:'smooth',block:'start'});
-  setTimeout(()=>{st.classList.remove('printing');st.classList.add('printed');hearts();then&&then();},4300);
+  setTimeout(()=>{st.classList.remove('printing');st.classList.add('printed');hearts();then&&then();},4700);
 }
 function buildLink(){
   const strip=a=>a.map(s=>s.slice(PREFIX.length)).join('~');
