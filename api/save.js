@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     if (!/(^|&)a=/.test(body) || /[<>"'\s]/.test(body)) return res.status(400).json({ error: 'bad strip' });
     const id = randomBytes(6).toString('base64url');
     await put(`strips/${id}.txt`, body, {
-      access: 'public', contentType: 'text/plain', addRandomSuffix: false, cacheControlMaxAge: 31536000, ...(token && { token }),
+      access: 'private', contentType: 'text/plain', addRandomSuffix: false, cacheControlMaxAge: 31536000, ...(token && { token }),
     });
     res.status(200).json({ id });
   } catch (e) {
