@@ -226,7 +226,7 @@ body{padding-bottom:80px}
       <button class="btn" id="go">Open camera</button>
     </div>
     <p class="url hidden" id="url"></p>
-    <p class="url" style="max-height:none">📁 Finished strips are saved privately on this site so your share link keeps working.</p>
+    <p class="url hidden" id="saveNote" style="max-height:none;word-break:normal">📁 Finished strips are saved privately on this site so your share link keeps working.</p>
   </section>
 
   <div class="stage" id="stage">
@@ -327,6 +327,7 @@ function setup(){
     if(S.m){$('quote').textContent=`“${S.m}”`;$('quote').classList.remove('hidden');}
     ['name','msg','ttl'].forEach(i=>$(i).classList.add('hidden'));
     actions([['Download strip',download],['Make your own',()=>{location.hash='';location.reload()},1]]);
+    $('saveNote').classList.remove('hidden');
     setTimeout(()=>printStrip(),400);
   }
   drawFilters();drawStrip();
@@ -439,6 +440,7 @@ function done(){
       $('lede').textContent='Your strip is complete. Send it back so they get the get-together pic too, or save it.';
       actions([['Send it back',share],['Download strip',download,1],['Retake',openCam,1]]);
       saveFinalImage();
+      $('saveNote').classList.remove('hidden');
     });
   }
 }
