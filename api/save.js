@@ -33,6 +33,6 @@ export default async function handler(req, res) {
     });
     res.status(200).json({ id });
   } catch (e) {
-    res.status(e.message === 'too big' ? 413 : 500).json({ error: 'could not save', detail: String(e.message).slice(0, 200), tokenName: tokenName || null, storageVars: Object.keys(process.env).filter(k => /BLOB|STORE|TOKEN/.test(k) && !/VERCEL_OIDC/.test(k)) });
+    res.status(e.message === 'too big' ? 413 : 500).json({ error: 'could not save' });
   }
 }
