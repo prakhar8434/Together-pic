@@ -223,6 +223,7 @@ body{padding-bottom:80px}
       <button class="btn" id="go">Open camera</button>
     </div>
     <p class="url hidden" id="url"></p>
+    <p class="url" style="max-height:none">📁 Finished strips are saved privately on this site so your share link keeps working.</p>
   </section>
 
   <div class="stage" id="stage">
@@ -246,11 +247,11 @@ body{padding-bottom:80px}
   if(!id||location.hash.length>1)return;
   document.documentElement.style.visibility='hidden';
   fetch('/api/load?s='+encodeURIComponent(id)).then(r=>r.ok?r.text():Promise.reject())
-    .then(t=>{history.replaceState(null,'',location.pathname+'#'+t);location.reload();})
+    .then(t=>{history.replaceState(null,'',location.pathname+'#'+t+'&h='+encodeURIComponent(id));location.reload();})
     .catch(()=>{document.documentElement.style.visibility='';alert('This strip link has expired or is broken. You can start a new one!');history.replaceState(null,'',location.pathname);});
 })();
 const $=id=>document.getElementById(id);
-const SHOTS=4, W=150, H=200, Q=.5; // small so the shared link (which carries every photo) stays short
+const SHOTS=4, W=480, H=640, Q=.88; // photos are saved online, so they can be big and sharp
 const FILTERS={
   'B&W':'grayscale(1) contrast(1.25) brightness(1.05)',
   'Classic':'none',
@@ -387,7 +388,28 @@ function capture(){
   x.save();x.filter=FILTERS[S.f];x.translate(W,0);x.scale(-1,1);
   x.drawImage(video,(W-vw*s)/2,(H-vh*s)/2,vw*s,vh*s);x.restore();
   if(x.filter===undefined||x.filter==='none'&&FILTERS[S.f]!=='none') softFilter(x); // Safari fallback
+  enhance(x,W,H);
   return c.toDataURL('image/jpeg',Q);
+}
+// photo enhancer: gentle auto-contrast (levels) + unsharp-mask sharpening
+function enhance(x,w,h){
+  let d;try{d=x.getImageData(0,0,w,h)}catch(e){return}
+  const p=d.data,n=w*h,hist=new Uint32Array(256);
+  for(let i=0;i<p.length;i+=4)hist[(p[i]*77+p[i+1]*150+p[i+2]*29)>>8]++;
+  let lo=0,hi=255,acc=0;
+  while(lo<255&&(acc+=hist[lo])<n*.005)lo++;
+  acc=0;while(hi>0&&(acc+=hist[hi])<n*.005)hi--;
+  if(hi-lo<40){lo=0;hi=255}
+  const sc=255/(hi-lo),lut=new Uint8ClampedArray(256);
+  for(let v=0;v<256;v++)lut[v]=(v-lo)*sc;
+  for(let i=0;i<p.length;i+=4){p[i]=lut[p[i]];p[i+1]=lut[p[i+1]];p[i+2]=lut[p[i+2]];}
+  // unsharp mask: out = px + amount*(px - blur(px)), 3x3 box blur
+  const src=new Uint8ClampedArray(p),amt=.6,row=w*4;
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=(y*w+xx)*4;
+    for(let c=0;c<3;c++){const k=i+c;
+      const b=(src[k-row-4]+src[k-row]+src[k-row+4]+src[k-4]+src[k]+src[k+4]+src[k+row-4]+src[k+row]+src[k+row+4])/9;
+      p[k]=src[k]+amt*(src[k]-b);}}
+  x.putImageData(d,0,0);
 }
 function softFilter(x){ // manual filter for browsers without ctx.filter
   if(!/grayscale|sepia/.test(FILTERS[S.f]))return;
@@ -413,6 +435,7 @@ function done(){
       setTitle('Together','again');
       $('lede').textContent='Your strip is complete. Send it back so they get the get-together pic too, or save it.';
       actions([['Send it back',share],['Download strip',download,1],['Retake',openCam,1]]);
+      saveFinalImage();
     });
   }
 }
@@ -444,7 +467,8 @@ let linkCache={};
 function getShortLink(){
   const full=buildLink(),data=full.split('#')[1];
   if(linkCache.data===data)return linkCache.p;
-  const p=fetch('/api/save',{method:'POST',headers:{'Content-Type':'text/plain'},body:data})
+  const half=role==='join'&&P.h?'?half='+encodeURIComponent(dec(P.h)):'';
+  const p=fetch('/api/save'+half,{method:'POST',headers:{'Content-Type':'text/plain'},body:data})
     .then(r=>r.ok?r.json():Promise.reject())
     .then(j=>location.origin+location.pathname+'?s='+j.id)
     .catch(()=>full); // no server? fall back to the long link
@@ -475,10 +499,14 @@ function copyText(t){
 
 // ---- download full strip ----
 async function download(){
+  const c=await renderStrip();
+  const a=document.createElement('a');a.download='other-half-strip.jpg';a.href=c.toDataURL('image/jpeg',.95);a.click();
+}
+async function renderStrip(){
   const A=S.a, B=role==='view'?S.b:mine;
   const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s});
   const imgs=await Promise.all([...A,...B].map(load));
-  const pad=28,cw=W*2,ch=W*2*2/3,gap=16,foot=90;
+  const k=W/180,pad=28*k,cw=W*2,ch=W*2*2/3,gap=16*k,foot=90*k;
   const c=document.createElement('canvas');c.width=cw+pad*2;c.height=pad+SHOTS*(ch+gap)+foot;
   const x=c.getContext('2d');x.fillStyle='#fbfaf6';x.fillRect(0,0,c.width,c.height);
   for(let i=0;i<SHOTS;i++){
@@ -489,11 +517,20 @@ async function download(){
       x.drawImage(im,pad+j*W+(W-w)/2,y+(ch-h)/2,w,h);x.restore();
     });
   }
-  x.fillStyle='#333';x.textAlign='center';x.font='600 30px Caveat, cursive';
-  const fy=pad+SHOTS*(ch+gap)+22;
+  x.fillStyle='#333';x.textAlign='center';x.font=`600 ${30*k}px Caveat, cursive`;
+  const fy=pad+SHOTS*(ch+gap)+22*k;
   x.fillText($('foot').firstChild.textContent,c.width/2,fy);
-  x.fillStyle='#9a9388';x.font='500 11px Inter, sans-serif';x.fillText($('date').textContent.toUpperCase(),c.width/2,fy+24);
-  const a=document.createElement('a');a.download='other-half-strip.jpg';a.href=c.toDataURL('image/jpeg',.92);a.click();
+  x.fillStyle='#9a9388';x.font=`500 ${11*k}px Inter, sans-serif`;x.fillText($('date').textContent.toUpperCase(),c.width/2,fy+24*k);
+  return c;
+}
+// keep a copy of every finished strip as one image in storage (final/<id>.jpg)
+async function saveFinalImage(){
+  try{
+    const url=await getShortLink();const id=new URL(url).searchParams.get('s');if(!id)return;
+    const c=await renderStrip();
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+    await fetch('/api/save-image?id='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});
+  }catch(e){}
 }
 
 // ---- little joys ----
