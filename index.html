@@ -260,6 +260,13 @@ h1{font-size:clamp(32px,5vw,56px);line-height:1.04;letter-spacing:.5px}
 .toast{font:500 12px/16px Inter,sans-serif;padding:8px 16px}
 @media(max-width:820px){.brand{justify-content:flex-start}.form,.fld{margin:0 auto}}
 @media(prefers-reduced-motion:reduce){.strip{transform:none}}
+
+/* per-frame upload button */
+.upbtn{position:absolute;right:6px;bottom:6px;z-index:3;display:inline-flex;align-items:center;gap:4px;height:28px;min-width:28px;justify-content:center;
+  padding:0 8px;border-radius:999px;background:var(--card);color:var(--ink);border:1px solid var(--line);font:500 12px/1 Inter,sans-serif;cursor:pointer;transition:background .12s,color .12s}
+.upbtn:hover{background:var(--ink);color:var(--card)}
+.half.ghost .upbtn.wide{right:50%;bottom:calc(50% - 34px);transform:translateX(50%)}
+.half.ghost::after{align-content:center}
 </style>
 </head>
 <body>
@@ -345,8 +352,8 @@ function drawStrip(){
       const h=document.createElement('div');h.className='half';h.id=`h${k}${i}`;
       const src=(k===mineKey&&role!=='view'?mine[i]:S[k]&&S[k][i]);
       const mineSide=k===mineKey&&role!=='view';
-      if(src)h.innerHTML=`<img src="${src}" alt="">`+(mineSide?`<span class="badge">${i+1}</span>`:'');
-      else{h.classList.add('ghost');h.dataset.t=(mineSide?'your half · ':'their half · ')+(i+1);}
+      if(src)h.innerHTML=`<img src="${src}" alt="">`+(mineSide?`<span class="badge">${i+1}</span>`+upBtn(i):'');
+      else{h.classList.add('ghost');h.dataset.t=(mineSide?'your half · ':'their half · ')+(i+1);if(mineSide)h.innerHTML=upBtn(i,'Upload');}
       c.appendChild(h);
     });
     $('cells').appendChild(c);
@@ -403,12 +410,16 @@ async function openCam(){
   video=document.createElement('video');video.autoplay=video.playsInline=video.muted=true;
   video.srcObject=stream;video.style.filter=FILTERS[S.f];
   await video.play().catch(()=>{});
-  mine=[];placeVideo(0);
+  if(filled()>=SHOTS)mine=[];
+  placeVideo(nextSlot());
   shutterBtn();
 }
+const nextSlot=()=>{for(let i=0;i<SHOTS;i++)if(!mine[i])return i;return SHOTS};
+const filled=()=>mine.filter(Boolean).length;
+function retake(){mine=[];finished=false;openCam();}
 function shutterBtn(){
-  const t=$('stepTag');if(t)t.textContent=`Person ${role==='join'?'B':'A'} · ${mine.length} / ${SHOTS} ready`;
-  const i=mine.length;
+  const t=$('stepTag');if(t)t.textContent=`Person ${role==='join'?'B':'A'} · ${filled()} / ${SHOTS} ready`;
+  const i=nextSlot();
   actions([[`📸 Click photo ${i+1} / ${SHOTS}`,snap]]);
   $('lede').textContent=`Strike pose ${i+1} of ${SHOTS}. Tap the button to take this frame.`;
 }
@@ -416,18 +427,44 @@ async function snap(){
   if(busy||!video)return;
   if(!video.videoWidth||video.paused){await video.play().catch(()=>{});await wait(150);}
   busy=true;
-  const i=mine.length;
+  const i=nextSlot();
   mine[i]=capture();
   $('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');
   const h=$(`h${mineKey}${i}`);h.classList.remove('active');h.innerHTML=`<img src="${mine[i]}" alt="">`;
   await wait(500);busy=false;
-  if(mine.length<SHOTS){placeVideo(mine.length);shutterBtn();}
-  else{stream.getTracks().forEach(t=>t.stop());video=null;drawStrip();done();}
+  afterFill();
 }
+function afterFill(){
+  if(filled()<SHOTS){if(video){placeVideo(nextSlot());shutterBtn();}else drawStrip();}
+  else{if(stream)stream.getTracks().forEach(t=>t.stop());video=null;finished=true;drawStrip();done();}
+}
+// ---- upload a photo from the device into one of your frames ----
+let finished=false,upTarget=0;
+function upBtn(i,label){return finished||busy?'':`<button type="button" class="upbtn${label?' wide':''}" data-up="${i}" title="Use a photo from your device for frame ${i+1}" aria-label="Upload photo for frame ${i+1}">⤒${label?` <span>${label}</span>`:''}</button>`;}
+const fileIn=Object.assign(document.createElement('input'),{type:'file',accept:'image/*',hidden:true});
+document.body.appendChild(fileIn);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-up]');if(!b)return;e.stopPropagation();upTarget=+b.dataset.up;fileIn.value='';fileIn.click();});
+fileIn.onchange=async()=>{
+  const f=fileIn.files&&fileIn.files[0];if(!f)return;
+  if(!/^image\//.test(f.type)){toast('Please choose a photo');return;}
+  let img;try{img=await createImageBitmap(f,{imageOrientation:'from-image'});}
+  catch(e){img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f);}).catch(()=>null);}
+  if(!img){toast('Could not open that photo');return;}
+  const c=$('cv');c.width=W;c.height=H;const x=c.getContext('2d');
+  const iw=img.width,ih=img.height,s=Math.max(W/iw,H/ih);
+  x.save();x.filter=FILTERS[S.f];x.drawImage(img,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s);x.restore();
+  if(x.filter===undefined)softFilter(x);
+  enhance(x,W,H);
+  mine[upTarget]=c.toDataURL('image/jpeg',Q);
+  toast(`Photo added to frame ${upTarget+1}`);
+  if(video&&nextSlot()!==SHOTS&&!$(`h${mineKey}${upTarget}`).classList.contains('active')){drawStrip();placeVideo(nextSlot());shutterBtn();}
+  else afterFill();
+  if(!video&&filled()<SHOTS)actions([['Open camera',openCam]]);
+};
 function placeVideo(i){
   if(video&&video.parentNode)video.remove();
   drawStrip();
-  const h=$(`h${mineKey}${i}`);h.classList.remove('ghost');h.classList.add('active');h.innerHTML=`<span class="badge live"><i></i>Live ${i+1}/${SHOTS}</span>`;h.prepend(video);
+  const h=$(`h${mineKey}${i}`);h.classList.remove('ghost');h.classList.add('active');h.innerHTML=`<span class="badge live"><i></i>Live ${i+1}/${SHOTS}</span>`+upBtn(i,'Upload');h.prepend(video);
   video.srcObject=stream;video.play().catch(()=>{}); // moving a <video> pauses it on most browsers
   h.scrollIntoView({block:'center',behavior:'smooth'}); // bring the live frame to the middle of the screen
 }
@@ -489,7 +526,7 @@ function done(){
   if(role==='start'){
     setTitle('Your half','is ready');
     $('lede').textContent="Send this link to your person. They'll see the poses you left them and finish each photo from their room.";
-    actions([['Send the link',share],['Retake',openCam,1]]);
+    actions([['Send the link',share],['Retake',retake,1]]);
   }else{
     setTitle('Printing','your strip');
     $('lede').textContent='Hold on… your get-together strip is coming out of the booth.';
@@ -497,7 +534,7 @@ function done(){
     printStrip(()=>{
       setTitle('Together','again');
       $('lede').textContent='Your strip is complete. Send it back so they get the get-together pic too, or save it.';
-      actions([['Send it back',share],['Download strip',download,1],['Retake',openCam,1]]);
+      actions([['Send it back',share],['Download strip',download,1],['Retake',retake,1]]);
       saveFinalImage();
       $('saveNote').classList.remove('hidden');
     });
