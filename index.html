@@ -204,6 +204,62 @@ body{padding-bottom:80px}
 .strip{box-shadow:0 1px 0 #fff inset,0 24px 50px -20px #0005,0 0 40px -6px #ff8fa655}
 @media(max-width:820px){.lights{height:32px}.lights i:nth-child(even){display:none}}
 @media(prefers-reduced-motion:reduce){#snow,.glow-heart,.sparkle{display:none}}
+
+/* ===== Stitch design: "long-distance split photo" ===== */
+:root{--accent-tint:#ffeced;--accent-deep:#b42340;--ink-soft:#313030;--hover:#e6e2d9}
+body{background-color:var(--paper);background-image:radial-gradient(var(--line) 1.15px,transparent 1.15px);background-size:18px 18px}
+.side{gap:22px}
+.brand{display:flex;align-items:center;gap:10px;font:600 14px/20px Inter,sans-serif;color:var(--ink);letter-spacing:-.01em}
+.brand .mark{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-tint);color:var(--accent-deep);border:1px solid var(--line);font-size:14px}
+.brand .step{margin-left:auto;font:500 12px/16px Inter,sans-serif;color:var(--ink-soft)}
+.brand .step:empty{display:none}
+h1{font-size:clamp(32px,5vw,56px);line-height:1.04;letter-spacing:.5px}
+.lede{color:var(--ink-soft);font-size:15px;line-height:22px;max-width:430px}
+.quote{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font:600 24px/30px Caveat,cursive;max-width:430px}
+.form{display:flex;flex-direction:column;gap:14px;width:100%;max-width:430px}
+.fld{display:flex;flex-direction:column;gap:5px;width:100%;max-width:430px}
+.fld>span{font:500 12px/16px Inter,sans-serif;color:var(--ink-soft);letter-spacing:.2px}
+.fld:has(.field.hidden),.fgroup:has(.filters.hidden){display:none}
+.field{max-width:none;border-radius:12px;padding:10px 14px;transition:border-color .12s,box-shadow .12s}
+.field:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.chip{padding:6px 14px;font:500 12px/16px Inter,sans-serif;transition:background .12s,color .12s}
+.chip:not(.on):hover{background:var(--hover)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 14px/20px Inter,sans-serif;letter-spacing:.02em;text-transform:none;padding:12px 26px}
+.btn:active{transform:scale(.96)}
+.link{font:600 14px/20px Inter,sans-serif;letter-spacing:0;text-transform:none}
+.link:hover{color:var(--accent-deep)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* printer: dark status bar, always visible */
+.printer{display:block;width:min(440px,94vw);height:auto;padding:0;background:none;box-shadow:none;border-radius:0;text-transform:none}
+.pbar{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--card);border:1px solid var(--ink-soft);border-radius:16px;padding:12px 20px;box-shadow:0 10px 24px -12px #0006}
+.printer .led{position:static;width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block}
+.plabel{font:500 12px/16px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.pspec{margin-left:auto;font:500 12px/16px Inter,sans-serif;color:var(--line)}
+.printer .slot{position:static;display:block;width:92%;height:10px;margin:0 auto;background:var(--ink-soft);border-radius:0 0 8px 8px;box-shadow:inset 0 3px 4px #000a}
+.printing .printer .led{background:#4ade80;box-shadow:0 0 10px #4ade80}
+.out{margin-top:0;padding-top:0}
+.stage::before,.stage::after{display:none!important}
+.tray{display:flex;justify-content:center;width:min(440px,94vw);height:auto;margin-top:8px;background:none;box-shadow:none;font:400 13px/18px Inter,sans-serif;color:var(--ink-soft)}
+.printing .out,.printed .out{margin-top:0}
+/* strip: lighter paper, dashed frames, -1.2° tilt */
+.strip{transform:rotate(-1.2deg);border:1px solid var(--line);box-shadow:0 22px 44px -18px #14141429,0 2px 6px #1414140d,0 0 40px -10px #ff8fa640}
+.strip:hover{transform:rotate(0)}
+@media(hover:none){.strip:hover{transform:rotate(-1.2deg)}}
+@keyframes settle{to{transform:rotate(-1.2deg)}}
+.cell{outline:1px dashed var(--line);outline-offset:0;background:var(--paper);margin-bottom:10px}
+.half{background:var(--card)}
+.half:first-child{border-right:1px dashed var(--line)}
+.half.ghost{background:color-mix(in srgb,var(--paper) 60%,var(--card))}
+.half.ghost::after{color:#8a8378;font:500 12px/16px Inter,sans-serif;letter-spacing:.2px;text-transform:none}
+.half.active{outline:2px solid var(--accent);outline-offset:-2px}
+.badge{position:absolute;top:6px;left:6px;z-index:2;display:inline-flex;align-items:center;gap:4px;background:#141414d9;color:var(--card);border-radius:999px;padding:2px 8px;font:500 12px/16px Inter,sans-serif}
+.badge.live{background:var(--accent-deep)}
+.badge.live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+.foot{font:600 24px/30px Caveat,cursive}
+.foot small{font:500 20px/24px Caveat,cursive;letter-spacing:0;text-transform:none;color:var(--muted)}
+.toast{font:500 12px/16px Inter,sans-serif;padding:8px 16px}
+@media(max-width:820px){.brand{justify-content:flex-start}.form,.fld{margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.strip{transform:none}}
 </style>
 </head>
 <body>
@@ -211,16 +267,17 @@ body{padding-bottom:80px}
 <div class="lights" aria-hidden="true"><i style="--c:#ff5c7a;--d:0.00s"></i><i style="--c:#ffd166;--d:0.37s"></i><i style="--c:#7bdff2;--d:0.74s"></i><i style="--c:#a0e57c;--d:1.11s"></i><i style="--c:#ffffff;--d:1.48s"></i><i style="--c:#ff9ec4;--d:1.85s"></i><i style="--c:#ff5c7a;--d:2.22s"></i><i style="--c:#ffd166;--d:0.19s"></i><i style="--c:#7bdff2;--d:0.56s"></i><i style="--c:#a0e57c;--d:0.93s"></i><i style="--c:#ffffff;--d:1.30s"></i><i style="--c:#ff9ec4;--d:1.67s"></i><i style="--c:#ff5c7a;--d:2.04s"></i><i style="--c:#ffd166;--d:0.01s"></i><i style="--c:#7bdff2;--d:0.38s"></i><i style="--c:#a0e57c;--d:0.75s"></i><i style="--c:#ffffff;--d:1.12s"></i><i style="--c:#ff9ec4;--d:1.49s"></i><i style="--c:#ff5c7a;--d:1.86s"></i><i style="--c:#ffd166;--d:2.23s"></i><i style="--c:#7bdff2;--d:0.20s"></i><i style="--c:#a0e57c;--d:0.57s"></i><i style="--c:#ffffff;--d:0.94s"></i><i style="--c:#ff9ec4;--d:1.31s"></i></div>
 <div class="wrap">
   <section class="side" id="side">
-    <div class="brand"><i></i> other half · photo booth</div>
-    <div class="star">★</div>
+    <header class="brand"><span class="mark" aria-hidden="true">✦</span><b>Other Half Booth</b><span class="step" id="stepTag"></span></header>
     <h1 id="title"><span>Step into</span><span>the booth</span></h1>
     <p class="lede" id="lede">Take your half of four photos. Send the link — your person finishes each frame from wherever they are.</p>
     <p class="quote hidden" id="quote"></p>
 
-    <input class="field" id="name" placeholder="Your name · city" maxlength="30">
-    <input class="field" id="ttl" placeholder="Title for the bottom of your strip (e.g. Delhi ♡ Mumbai · Xmas '26)" maxlength="40">
-    <input class="field" id="msg" placeholder="A note or pose idea for them (optional)" maxlength="90">
-    <div class="filters" id="filters"></div>
+    <section class="form" aria-label="Strip details">
+      <label class="fld"><span>Your name</span><input class="field" id="name" placeholder="Name · city (optional)" maxlength="30"></label>
+      <label class="fld"><span>Strip title</span><input class="field" id="ttl" placeholder="e.g. Delhi ♡ Mumbai · Xmas '26" maxlength="40"></label>
+      <label class="fld"><span>Note for them</span><input class="field ic" id="msg" placeholder="A note or pose idea for your partner…" maxlength="90"></label>
+    </section>
+    <div class="fld fgroup"><span>Strip filter</span><div class="filters" id="filters"></div></div>
 
     <div class="row" id="actions">
       <button class="btn" id="go">Open camera</button>
@@ -230,14 +287,14 @@ body{padding-bottom:80px}
   </section>
 
   <div class="stage" id="stage">
-    <div class="printer" id="printer"><div class="led"></div><span>other half · print</span><div class="slot"></div></div>
+    <div class="printer" id="printer"><div class="pbar"><span class="led"></span><span class="plabel">Booth printer · Ready</span><span class="pspec">4 × 3:2 split</span></div><div class="slot"></div></div>
     <div class="out" id="out">
       <div class="strip" id="strip">
         <div id="cells"></div>
         <div class="foot" id="foot">other half<small id="date"></small></div>
       </div>
     </div>
-    <div class="tray"></div>
+    <div class="tray"><span>📷 Each frame is half you, half them</span></div>
   </div>
 </div>
 <div class="flash" id="flash"></div>
@@ -287,8 +344,9 @@ function drawStrip(){
     ['a','b'].forEach(k=>{
       const h=document.createElement('div');h.className='half';h.id=`h${k}${i}`;
       const src=(k===mineKey&&role!=='view'?mine[i]:S[k]&&S[k][i]);
-      if(src)h.innerHTML=`<img src="${src}" alt="">`;
-      else{h.classList.add('ghost');h.dataset.t=k==='a'?'your half':'their half';}
+      const mineSide=k===mineKey&&role!=='view';
+      if(src)h.innerHTML=`<img src="${src}" alt="">`+(mineSide?`<span class="badge">${i+1}</span>`:'');
+      else{h.classList.add('ghost');h.dataset.t=(mineSide?'your half · ':'their half · ')+(i+1);}
       c.appendChild(h);
     });
     $('cells').appendChild(c);
@@ -349,6 +407,7 @@ async function openCam(){
   shutterBtn();
 }
 function shutterBtn(){
+  const t=$('stepTag');if(t)t.textContent=`Person ${role==='join'?'B':'A'} · ${mine.length} / ${SHOTS} ready`;
   const i=mine.length;
   actions([[`📸 Click photo ${i+1} / ${SHOTS}`,snap]]);
   $('lede').textContent=`Strike pose ${i+1} of ${SHOTS}. Tap the button to take this frame.`;
@@ -368,7 +427,7 @@ async function snap(){
 function placeVideo(i){
   if(video&&video.parentNode)video.remove();
   drawStrip();
-  const h=$(`h${mineKey}${i}`);h.classList.remove('ghost');h.classList.add('active');h.innerHTML='';h.appendChild(video);
+  const h=$(`h${mineKey}${i}`);h.classList.remove('ghost');h.classList.add('active');h.innerHTML=`<span class="badge live"><i></i>Live ${i+1}/${SHOTS}</span>`;h.prepend(video);
   video.srcObject=stream;video.play().catch(()=>{}); // moving a <video> pauses it on most browsers
   h.scrollIntoView({block:'center',behavior:'smooth'}); // bring the live frame to the middle of the screen
 }
