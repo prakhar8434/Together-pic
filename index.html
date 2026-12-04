@@ -267,6 +267,11 @@ h1{font-size:clamp(32px,5vw,56px);line-height:1.04;letter-spacing:.5px}
 .upbtn:hover{background:var(--ink);color:var(--card)}
 .half.ghost .upbtn.wide{right:50%;bottom:calc(50% - 34px);transform:translateX(50%)}
 .half.ghost::after{align-content:center}
+
+.rebtn{position:absolute;right:40px;bottom:6px;z-index:3;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--card);color:var(--ink);border:1px solid var(--line);font:600 15px/1 Inter,sans-serif;cursor:pointer;transition:background .12s,color .12s}
+.rebtn:hover{background:var(--ink);color:var(--card)}
+.half:not(:has(.upbtn)) .rebtn{right:6px}
 </style>
 </head>
 <body>
@@ -352,7 +357,7 @@ function drawStrip(){
       const h=document.createElement('div');h.className='half';h.id=`h${k}${i}`;
       const src=(k===mineKey&&role!=='view'?mine[i]:S[k]&&S[k][i]);
       const mineSide=k===mineKey&&role!=='view';
-      if(src)h.innerHTML=`<img src="${src}" alt="">`+(mineSide?`<span class="badge">${i+1}</span>`+upBtn(i):'');
+      if(src)h.innerHTML=`<img src="${src}" alt="">`+(mineSide?`<span class="badge">${i+1}</span>`+upBtn(i)+reBtn(i):'');
       else{h.classList.add('ghost');h.dataset.t=(mineSide?'your half · ':'their half · ')+(i+1);if(mineSide)h.innerHTML=upBtn(i,'Upload');}
       c.appendChild(h);
     });
@@ -416,7 +421,7 @@ async function openCam(){
 }
 const nextSlot=()=>{for(let i=0;i<SHOTS;i++)if(!mine[i])return i;return SHOTS};
 const filled=()=>mine.filter(Boolean).length;
-function retake(){mine=[];finished=false;openCam();}
+function retake(){mine=[];camShot=[];finished=false;openCam();}
 function shutterBtn(){
   const t=$('stepTag');if(t)t.textContent=`Person ${role==='join'?'B':'A'} · ${filled()} / ${SHOTS} ready`;
   const i=nextSlot();
@@ -428,7 +433,7 @@ async function snap(){
   if(!video.videoWidth||video.paused){await video.play().catch(()=>{});await wait(150);}
   busy=true;
   const i=nextSlot();
-  mine[i]=capture();
+  mine[i]=capture();camShot[i]=true;
   $('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');
   const h=$(`h${mineKey}${i}`);h.classList.remove('active');h.innerHTML=`<img src="${mine[i]}" alt="">`;
   await wait(500);busy=false;
@@ -439,7 +444,14 @@ function afterFill(){
   else{if(stream)stream.getTracks().forEach(t=>t.stop());video=null;finished=true;drawStrip();done();}
 }
 // ---- upload a photo from the device into one of your frames ----
-let finished=false,upTarget=0;
+let finished=false,upTarget=0,camShot=[];
+// retake one camera photo: clear that frame and reopen the camera on it
+function reBtn(i){return busy||!camShot[i]||role==='view'?'':`<button type="button" class="rebtn" data-re="${i}" title="Retake frame ${i+1}" aria-label="Retake frame ${i+1}">↻</button>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-re]');if(!b)return;e.stopPropagation();
+  const i=+b.dataset.re;mine[i]=null;camShot[i]=false;finished=false;
+  $('saveNote')&&$('saveNote').classList.add('hidden');$('stage').classList.remove('printing','printed');
+  if(video){placeVideo(nextSlot());shutterBtn();}else openCam();
+  toast(`Retaking frame ${i+1}`);});
 function upBtn(i,label){return finished||busy?'':`<button type="button" class="upbtn${label?' wide':''}" data-up="${i}" title="Use a photo from your device for frame ${i+1}" aria-label="Upload photo for frame ${i+1}">⤒${label?` <span>${label}</span>`:''}</button>`;}
 const fileIn=Object.assign(document.createElement('input'),{type:'file',accept:'image/*',hidden:true});
 document.body.appendChild(fileIn);
@@ -455,7 +467,7 @@ fileIn.onchange=async()=>{
   x.save();x.filter=FILTERS[S.f];x.drawImage(img,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s);x.restore();
   if(x.filter===undefined)softFilter(x);
   enhance(x,W,H);
-  mine[upTarget]=c.toDataURL('image/jpeg',Q);
+  mine[upTarget]=c.toDataURL('image/jpeg',Q);camShot[upTarget]=false;
   toast(`Photo added to frame ${upTarget+1}`);
   if(video&&nextSlot()!==SHOTS&&!$(`h${mineKey}${upTarget}`).classList.contains('active')){drawStrip();placeVideo(nextSlot());shutterBtn();}
   else afterFill();
